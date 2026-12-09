@@ -26,7 +26,6 @@ type clientCertificateTokenRetriever struct {
 	privateKey          string
 	certificatePassword string
 	credential          azcore.TokenCredential
-	// disableInstanceDiscovery is the cloud's DisableInstanceDiscovery.
 	disableInstanceDiscovery bool
 }
 
