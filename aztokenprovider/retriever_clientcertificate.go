@@ -18,18 +18,21 @@ import (
 )
 
 type clientCertificateTokenRetriever struct {
-	cloudConf          cloud.Configuration
-	tenantId           string
-	clientId           string
-	certificateFormat  string
-	clientCertificate  string
-	privateKey         string
+	cloudConf           cloud.Configuration
+	tenantId            string
+	clientId            string
+	certificateFormat   string
+	clientCertificate   string
+	privateKey          string
 	certificatePassword string
-	credential         azcore.TokenCredential
+	credential          azcore.TokenCredential
+	// disableInstanceDiscovery is the cloud's DisableInstanceDiscovery.
+	disableInstanceDiscovery bool
 }
 
 func getClientCertificateTokenRetriever(settings *azsettings.AzureSettings, credentials *azcredentials.AzureClientCertificateCredentials) (TokenRetriever, error) {
 	var authorityHost string
+	var disableInstanceDiscovery bool
 
 	if credentials.Authority != "" {
 		// Use AAD authority endpoint configured in credentials
@@ -41,6 +44,7 @@ func getClientCertificateTokenRetriever(settings *azsettings.AzureSettings, cred
 			return nil, err
 		}
 		authorityHost = cloudSettings.AadAuthority
+		disableInstanceDiscovery = cloudSettings.DisableInstanceDiscovery
 	}
 
 	return &clientCertificateTokenRetriever{
@@ -48,12 +52,13 @@ func getClientCertificateTokenRetriever(settings *azsettings.AzureSettings, cred
 			ActiveDirectoryAuthorityHost: authorityHost,
 			Services:                     map[cloud.ServiceName]cloud.ServiceConfiguration{},
 		},
-		tenantId:           credentials.TenantId,
-		clientId:           credentials.ClientId,
-		certificateFormat:  credentials.CertificateFormat,
-		clientCertificate:  credentials.ClientCertificate,
-		privateKey:         credentials.PrivateKey,
-		certificatePassword: credentials.CertificatePassword,
+		tenantId:                 credentials.TenantId,
+		clientId:                 credentials.ClientId,
+		certificateFormat:        credentials.CertificateFormat,
+		clientCertificate:        credentials.ClientCertificate,
+		privateKey:               credentials.PrivateKey,
+		certificatePassword:      credentials.CertificatePassword,
+		disableInstanceDiscovery: disableInstanceDiscovery,
 	}, nil
 }
 
@@ -93,6 +98,7 @@ func (c *clientCertificateTokenRetriever) Init() error {
 
 	options := azidentity.ClientCertificateCredentialOptions{}
 	options.Cloud = c.cloudConf
+	options.DisableInstanceDiscovery = c.disableInstanceDiscovery
 	if credential, err := azidentity.NewClientCertificateCredential(c.tenantId, c.clientId, certs, key, &options); err != nil {
 		return err
 	} else {

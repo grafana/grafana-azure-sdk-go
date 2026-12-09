@@ -15,6 +15,13 @@ type AzureCloudSettings struct {
 	DisplayName  string            `json:"displayName"`
 	AadAuthority string            `json:"aadAuthority"`
 	Properties   map[string]string `json:"properties"`
+	// DisableInstanceDiscovery skips Microsoft Entra instance discovery when
+	// requesting tokens from AadAuthority. Before using an authority it doesn't
+	// recognise, the Azure SDK asks https://login.microsoftonline.com to
+	// validate it, which fails for an authority Microsoft doesn't know (Azure
+	// Stack Hub, a disconnected cloud, or an Azure emulator) and for a host that
+	// can't reach the public cloud. Set it only for an authority you trust.
+	DisableInstanceDiscovery bool `json:"disableInstanceDiscovery,omitempty"`
 }
 
 var predefinedClouds = []*AzureCloudSettings{
