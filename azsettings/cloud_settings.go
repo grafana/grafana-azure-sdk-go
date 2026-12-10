@@ -15,6 +15,12 @@ type AzureCloudSettings struct {
 	DisplayName  string            `json:"displayName"`
 	AadAuthority string            `json:"aadAuthority"`
 	Properties   map[string]string `json:"properties"`
+	// DisableInstanceDiscovery skips instance discovery when requesting
+	// tokens from AadAuthority. Before using an authority it doesn't
+	// recognise, the Azure SDK attempts to validate it, which fails for
+	// an authority Microsoft doesn't know and for a host that
+	// can't reach the public cloud. Set it only for an authority you trust.
+	DisableInstanceDiscovery bool `json:"disableInstanceDiscovery,omitempty"`
 }
 
 var predefinedClouds = []*AzureCloudSettings{

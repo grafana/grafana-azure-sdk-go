@@ -15,15 +15,17 @@ import (
 )
 
 type clientSecretTokenRetriever struct {
-	cloudConf    cloud.Configuration
-	tenantId     string
-	clientId     string
-	clientSecret string
-	credential   azcore.TokenCredential
+	cloudConf                cloud.Configuration
+	tenantId                 string
+	clientId                 string
+	clientSecret             string
+	credential               azcore.TokenCredential
+	disableInstanceDiscovery bool
 }
 
 func getClientSecretTokenRetriever(settings *azsettings.AzureSettings, credentials *azcredentials.AzureClientSecretCredentials) (TokenRetriever, error) {
 	var authorityHost string
+	var disableInstanceDiscovery bool
 
 	if credentials.Authority != "" {
 		// Use AAD authority endpoint configured in credentials
@@ -35,6 +37,7 @@ func getClientSecretTokenRetriever(settings *azsettings.AzureSettings, credentia
 			return nil, err
 		}
 		authorityHost = cloudSettings.AadAuthority
+		disableInstanceDiscovery = cloudSettings.DisableInstanceDiscovery
 	}
 
 	return &clientSecretTokenRetriever{
@@ -42,19 +45,21 @@ func getClientSecretTokenRetriever(settings *azsettings.AzureSettings, credentia
 			ActiveDirectoryAuthorityHost: authorityHost,
 			Services:                     map[cloud.ServiceName]cloud.ServiceConfiguration{},
 		},
-		tenantId:     credentials.TenantId,
-		clientId:     credentials.ClientId,
-		clientSecret: credentials.ClientSecret,
+		tenantId:                 credentials.TenantId,
+		clientId:                 credentials.ClientId,
+		clientSecret:             credentials.ClientSecret,
+		disableInstanceDiscovery: disableInstanceDiscovery,
 	}, nil
 }
 
 func (c *clientSecretTokenRetriever) GetCacheKey(grafanaMultiTenantId string) string {
-	return fmt.Sprintf("azure|clientsecret|%s|%s|%s|%s|%s", c.cloudConf.ActiveDirectoryAuthorityHost, c.tenantId, c.clientId, hashSecret(c.clientSecret), grafanaMultiTenantId)
+	return fmt.Sprintf("azure|clientsecret|%s|%t|%s|%s|%s|%s", c.cloudConf.ActiveDirectoryAuthorityHost, c.disableInstanceDiscovery, c.tenantId, c.clientId, hashSecret(c.clientSecret), grafanaMultiTenantId)
 }
 
 func (c *clientSecretTokenRetriever) Init() error {
 	options := azidentity.ClientSecretCredentialOptions{}
 	options.Cloud = c.cloudConf
+	options.DisableInstanceDiscovery = c.disableInstanceDiscovery
 	if credential, err := azidentity.NewClientSecretCredential(c.tenantId, c.clientId, c.clientSecret, &options); err != nil {
 		return err
 	} else {
