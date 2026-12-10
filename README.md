@@ -12,6 +12,28 @@ This can be achieved by making use of `ReadSettings` which will determine the se
 
 **Note:** If the plugin context contains any Azure related variable then it will be used in place of any environment variables present.
 
+#### Custom clouds
+
+Custom clouds can be defined as a JSON array in `GFAZPL_AZURE_CLOUDS_CONFIG`. Each cloud's `aadAuthority` is used to request tokens for client secret and client certificate credentials.
+
+Before using an authority it doesn't recognise, the Azure SDK performs instance discovery to validate it. This fails for an authority Microsoft doesn't know (for example Azure Stack Hub or an Azure emulator) and for a host that can't reach the public cloud. To skip it, set `disableInstanceDiscovery` to `true` on the cloud:
+
+```json
+[
+  {
+    "name": "CustomCloud",
+    "displayName": "Custom Cloud",
+    "aadAuthority": "https://login.custom.example/",
+    "disableInstanceDiscovery": true,
+    "properties": {
+      "resourceManager": "https://management.custom.example"
+    }
+  }
+]
+```
+
+Only set it for an authority you trust. It defaults to `false`, and it has no effect when the credentials set their own `Authority`, since the cloud's settings aren't used in that case.
+
 ### azcredentials
 
 The built-in `AzureCredentials`:

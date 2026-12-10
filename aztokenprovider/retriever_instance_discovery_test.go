@@ -65,6 +65,14 @@ func TestClientSecretTokenRetriever_DisableInstanceDiscovery(t *testing.T) {
 		assert.Equal(t, "https://another.example/", retriever.cloudConf.ActiveDirectoryAuthorityHost)
 		assert.False(t, retriever.disableInstanceDiscovery)
 	})
+
+	t.Run("is part of the cache key", func(t *testing.T) {
+		enabled, err := getClientSecretTokenRetriever(settingsWithCustomCloud(t, false), credentials("CustomCloud", ""))
+		require.NoError(t, err)
+		disabled, err := getClientSecretTokenRetriever(settingsWithCustomCloud(t, true), credentials("CustomCloud", ""))
+		require.NoError(t, err)
+		assert.NotEqual(t, enabled.GetCacheKey("mt"), disabled.GetCacheKey("mt"))
+	})
 }
 
 func TestClientCertificateTokenRetriever_DisableInstanceDiscovery(t *testing.T) {
@@ -104,5 +112,13 @@ func TestClientCertificateTokenRetriever_DisableInstanceDiscovery(t *testing.T) 
 		result, err := getClientCertificateTokenRetriever(settingsWithCustomCloud(t, true), credentials("CustomCloud", "https://another.example/"))
 		require.NoError(t, err)
 		assert.False(t, result.(*clientCertificateTokenRetriever).disableInstanceDiscovery)
+	})
+
+	t.Run("is part of the cache key", func(t *testing.T) {
+		enabled, err := getClientCertificateTokenRetriever(settingsWithCustomCloud(t, false), credentials("CustomCloud", ""))
+		require.NoError(t, err)
+		disabled, err := getClientCertificateTokenRetriever(settingsWithCustomCloud(t, true), credentials("CustomCloud", ""))
+		require.NoError(t, err)
+		assert.NotEqual(t, enabled.GetCacheKey("mt"), disabled.GetCacheKey("mt"))
 	})
 }

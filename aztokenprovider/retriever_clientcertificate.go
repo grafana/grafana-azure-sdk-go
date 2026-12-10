@@ -18,14 +18,14 @@ import (
 )
 
 type clientCertificateTokenRetriever struct {
-	cloudConf           cloud.Configuration
-	tenantId            string
-	clientId            string
-	certificateFormat   string
-	clientCertificate   string
-	privateKey          string
-	certificatePassword string
-	credential          azcore.TokenCredential
+	cloudConf                cloud.Configuration
+	tenantId                 string
+	clientId                 string
+	certificateFormat        string
+	clientCertificate        string
+	privateKey               string
+	certificatePassword      string
+	credential               azcore.TokenCredential
 	disableInstanceDiscovery bool
 }
 
@@ -62,7 +62,7 @@ func getClientCertificateTokenRetriever(settings *azsettings.AzureSettings, cred
 }
 
 func (c *clientCertificateTokenRetriever) GetCacheKey(grafanaMultiTenantId string) string {
-	return fmt.Sprintf("azure|clientcertificate|%s|%s|%s|%s|%s", c.cloudConf.ActiveDirectoryAuthorityHost, c.tenantId, c.clientId, hashSecret(c.clientCertificate), grafanaMultiTenantId)
+	return fmt.Sprintf("azure|clientcertificate|%s|%t|%s|%s|%s|%s", c.cloudConf.ActiveDirectoryAuthorityHost, c.disableInstanceDiscovery, c.tenantId, c.clientId, hashSecret(c.clientCertificate), grafanaMultiTenantId)
 }
 
 func (c *clientCertificateTokenRetriever) Init() error {
