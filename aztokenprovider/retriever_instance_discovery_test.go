@@ -122,3 +122,33 @@ func TestClientCertificateTokenRetriever_DisableInstanceDiscovery(t *testing.T) 
 		assert.NotEqual(t, enabled.GetCacheKey("mt"), disabled.GetCacheKey("mt"))
 	})
 }
+
+// Disabling discovery without an authority would let azidentity fall back to
+// AZURE_AUTHORITY_HOST or the public cloud with discovery skipped.
+func TestDisableInstanceDiscoveryRequiresAnAuthority(t *testing.T) {
+	settingsWithoutAuthority := func(t *testing.T, disableInstanceDiscovery bool) *azsettings.AzureSettings {
+		settings := settingsWithCustomCloud(t, disableInstanceDiscovery)
+		settings.CustomCloudList[0].AadAuthority = ""
+		return settings
+	}
+
+	t.Run("client secret", func(t *testing.T) {
+		credentials := &azcredentials.AzureClientSecretCredentials{AzureCloud: "CustomCloud", TenantId: "t", ClientId: "c", ClientSecret: "s"}
+
+		_, err := getClientSecretTokenRetriever(settingsWithoutAuthority(t, true), credentials)
+		assert.ErrorContains(t, err, "aadAuthority")
+
+		_, err = getClientSecretTokenRetriever(settingsWithoutAuthority(t, false), credentials)
+		assert.NoError(t, err)
+	})
+
+	t.Run("client certificate", func(t *testing.T) {
+		credentials := &azcredentials.AzureClientCertificateCredentials{AzureCloud: "CustomCloud", TenantId: "t", ClientId: "c", CertificateFormat: "pem"}
+
+		_, err := getClientCertificateTokenRetriever(settingsWithoutAuthority(t, true), credentials)
+		assert.ErrorContains(t, err, "aadAuthority")
+
+		_, err = getClientCertificateTokenRetriever(settingsWithoutAuthority(t, false), credentials)
+		assert.NoError(t, err)
+	})
+}

@@ -21,6 +21,9 @@ type clientSecretTokenRetriever struct {
 	clientSecret             string
 	credential               azcore.TokenCredential
 	disableInstanceDiscovery bool
+
+	// clientOptions lets tests replace the HTTP transport.
+	clientOptions azcore.ClientOptions
 }
 
 func getClientSecretTokenRetriever(settings *azsettings.AzureSettings, credentials *azcredentials.AzureClientSecretCredentials) (TokenRetriever, error) {
@@ -40,6 +43,10 @@ func getClientSecretTokenRetriever(settings *azsettings.AzureSettings, credentia
 		disableInstanceDiscovery = cloudSettings.DisableInstanceDiscovery
 	}
 
+	if err := validateInstanceDiscovery(authorityHost, disableInstanceDiscovery); err != nil {
+		return nil, err
+	}
+
 	return &clientSecretTokenRetriever{
 		cloudConf: cloud.Configuration{
 			ActiveDirectoryAuthorityHost: authorityHost,
@@ -57,7 +64,7 @@ func (c *clientSecretTokenRetriever) GetCacheKey(grafanaMultiTenantId string) st
 }
 
 func (c *clientSecretTokenRetriever) Init() error {
-	options := azidentity.ClientSecretCredentialOptions{}
+	options := azidentity.ClientSecretCredentialOptions{ClientOptions: c.clientOptions}
 	options.Cloud = c.cloudConf
 	options.DisableInstanceDiscovery = c.disableInstanceDiscovery
 	if credential, err := azidentity.NewClientSecretCredential(c.tenantId, c.clientId, c.clientSecret, &options); err != nil {
@@ -89,4 +96,14 @@ func hashSecret(secret string) string {
 		return ""
 	}
 	return fmt.Sprintf("%x", hash.Sum(nil))
+}
+
+// validateInstanceDiscovery rejects disabling instance discovery without an
+// authority: azidentity would otherwise fall back to AZURE_AUTHORITY_HOST or
+// the public cloud and skip validating an authority nobody configured.
+func validateInstanceDiscovery(authorityHost string, disableInstanceDiscovery bool) error {
+	if disableInstanceDiscovery && authorityHost == "" {
+		return fmt.Errorf("instance discovery can only be disabled for a cloud that sets aadAuthority")
+	}
+	return nil
 }

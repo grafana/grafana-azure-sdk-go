@@ -32,7 +32,7 @@ Before using an authority it doesn't recognise, the Azure SDK performs instance 
 ]
 ```
 
-Only set it for an authority you trust. It defaults to `false`, and it has no effect when the credentials set their own `Authority`, since the cloud's settings aren't used in that case.
+Only set it for an authority you trust. It defaults to `false`, and it has no effect when the credentials set their own `Authority`, since the cloud's settings aren't used in that case. A cloud that sets `disableInstanceDiscovery` must also set `aadAuthority`, otherwise requesting a token fails.
 
 ### azcredentials
 

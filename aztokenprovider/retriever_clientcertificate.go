@@ -27,6 +27,9 @@ type clientCertificateTokenRetriever struct {
 	certificatePassword      string
 	credential               azcore.TokenCredential
 	disableInstanceDiscovery bool
+
+	// clientOptions lets tests replace the HTTP transport.
+	clientOptions azcore.ClientOptions
 }
 
 func getClientCertificateTokenRetriever(settings *azsettings.AzureSettings, credentials *azcredentials.AzureClientCertificateCredentials) (TokenRetriever, error) {
@@ -44,6 +47,10 @@ func getClientCertificateTokenRetriever(settings *azsettings.AzureSettings, cred
 		}
 		authorityHost = cloudSettings.AadAuthority
 		disableInstanceDiscovery = cloudSettings.DisableInstanceDiscovery
+	}
+
+	if err := validateInstanceDiscovery(authorityHost, disableInstanceDiscovery); err != nil {
+		return nil, err
 	}
 
 	return &clientCertificateTokenRetriever{
@@ -95,7 +102,7 @@ func (c *clientCertificateTokenRetriever) Init() error {
 		return err
 	}
 
-	options := azidentity.ClientCertificateCredentialOptions{}
+	options := azidentity.ClientCertificateCredentialOptions{ClientOptions: c.clientOptions}
 	options.Cloud = c.cloudConf
 	options.DisableInstanceDiscovery = c.disableInstanceDiscovery
 	if credential, err := azidentity.NewClientCertificateCredential(c.tenantId, c.clientId, certs, key, &options); err != nil {
