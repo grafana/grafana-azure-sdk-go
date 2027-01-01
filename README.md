@@ -82,6 +82,56 @@ Helper functions for datasource requests:
 
 - `maputil`
 
+## Live Azure current-user integration test
+
+`TestAzureIntegrationCurrentUserOBO` exercises the SDK's current-user on-behalf-of (OBO)
+exchange against public-cloud Entra ID. It verifies that ARM lists the expected subscription
+for both successful exchanges, and that the rejected exchange returns `AADSTS240002` with
+the SDK's app-specific login scope hint. It does not test Grafana's sign-in or forwarding.
+
+Use an IAM-approved non-production tenant, test user, and two app registrations: one with
+implicit/hybrid ID-token issuance disabled, and a legacy control with it enabled. Set up
+user-delegated ARM consent and give the user access to the expected test subscription. Using
+an approved interactive sign-in flow, acquire fresh assertions for each case before running:
+
+| Case | Assertions to supply |
+| --- | --- |
+| `app_access_token_implicit_off` | Request the disabled app's own delegated scope (for example `<client-id>/.default`) and `openid`. Supply both the app-audience access token and the paired ID token. |
+| `id_token_fallback_implicit_on` | Supply only the ID token for the legacy app. |
+| `id_token_fallback_implicit_off` | Supply only the ID token from a separate sign-in for the disabled app. Use an approved flow that can issue it without implicit/hybrid, such as authorization code; the intended rejection is at OBO, not sign-in. |
+
+No sign-in, password, or ROPC automation is included. Create the fixture in a private
+directory outside the checkout (on Unix, use `umask 077` before creating it and ensure the
+file is mode `0600`). Fill it in using a trusted local method that does not record the values
+in shell history, logs, or artifacts. Use the **secret values**, not the secret IDs.
+
+```json
+{
+  "tenantId": "<test tenant UUID>",
+  "expectedSubscriptionId": "<test subscription UUID>",
+  "implicitOff": {"clientId": "<disabled app UUID>", "clientSecret": "<secret value>"},
+  "implicitOn": {"clientId": "<legacy app UUID>", "clientSecret": "<secret value>"},
+  "implicitOffAccessToken": "<app-audience delegated access token>",
+  "implicitOffPairedIdToken": "<ID token paired with the access token>",
+  "implicitOnFallbackIdToken": "<legacy app ID token>",
+  "implicitOffFallbackIdToken": "<disabled app ID token>"
+}
+```
+
+Set only the **file path** in the environment and run the test without result caching:
+
+```sh
+AZURE_INTEGRATION_CONFIG_FILE=/path/to/private/fixture.json \
+  go test -tags azureintegration -count=1 -v ./aztokenprovider -run '^TestAzureIntegrationCurrentUserOBO$'
+```
+
+Without the build tag, the live test is excluded. With the tag but without the environment
+variable, it skips; a set variable (even empty) requires a valid fixture for all three cases
+before any Azure requests. The test preflights token shape, audience, tenant, and lifetime;
+Entra validates the assertions and secrets. It uses direct HTTPS to Entra and ARM, with no
+proxy or redirects. Do not enable external HTTP tracing or capture authenticated traffic.
+Remove the fixture after use. No live CI job is configured.
+
 ## License
 
 [Apache 2.0 License](https://github.com/grafana/azure-sdk-go/blob/master/LICENSE)
